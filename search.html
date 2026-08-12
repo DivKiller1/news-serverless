@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Search - NEWSMATE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #0f172a;
+            --surface: rgba(255, 255, 255, 0.05);
+            --text: #f8fafc;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .gradient-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 100% 0%, rgba(99, 102, 241, 0.1) 0%, transparent 50%);
+            z-index: -1;
+        }
+
+        nav {
+            padding: 1.5rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.25rem;
+            font-weight: 800;
+            text-decoration: none;
+            color: var(--primary);
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+        }
+
+        .search-area {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        h1 { font-size: 2.5rem; margin-bottom: 1rem; }
+
+        .search-container {
+            position: relative;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        input {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.25rem 1.5rem;
+            border-radius: 20px;
+            color: white;
+            font-size: 1.1rem;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus { border-color: var(--primary); }
+
+        .results {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .result-item {
+            background: var(--surface);
+            padding: 1.5rem;
+            border-radius: 20px;
+            border: 1px solid transparent;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .result-item:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .result-source { color: var(--primary); font-size: 0.8rem; font-weight: 600; margin-bottom: 0.5rem; }
+        .result-title { font-size: 1.2rem; font-weight: 600; margin-bottom: 0.5rem; }
+        .result-desc { color: #94a3b8; font-size: 0.95rem; line-height: 1.6; }
+    </style>
+</head>
+<body>
+    <div class="gradient-bg"></div>
+    <nav>
+        <a href="index.html" class="logo">NEWSMATE</a>
+        <a href="news.html" style="color: #94a3b8; text-decoration: none;">Feed</a>
+    </nav>
+
+    <div class="container">
+        <div class="search-area">
+            <h1>Discover stories.</h1>
+            <div class="search-container">
+                <input type="text" id="searchInput" placeholder="Search for keywords, topics, or trends..." onkeypress="handleKeyPress(event)">
+            </div>
+        </div>
+
+        <div class="results" id="resultsList">
+            <!-- Results here -->
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') {
+                performSearch(e.target.value);
+            }
+        }
+
+        async function performSearch(query) {
+            if (!query) return;
+            const list = document.getElementById('resultsList');
+            list.innerHTML = '<div style="text-align: center; color: var(--primary);">Searching the globe...</div>';
+
+            try {
+                const res = await fetch(`${API_URL}/search?q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+                list.innerHTML = '';
+
+                if (data.articles.length === 0) {
+                    list.innerHTML = '<div style="text-align: center; color: #94a3b8;">No matches found. Try different keywords.</div>';
+                    return;
+                }
+
+                data.articles.forEach(article => {
+                    const item = document.createElement('a');
+                    item.href = article.url;
+                    item.target = "_blank";
+                    item.className = 'result-item';
+                    item.innerHTML = `
+                        <div class="result-source">${article.source.name}</div>
+                        <div class="result-title">${article.title}</div>
+                        <div class="result-desc">${article.description || ''}</div>
+                    `;
+                    list.appendChild(item);
+                });
+            } catch (err) {
+                list.innerHTML = '<div style="text-align: center; color: #f43f5e;">Search failed. Is the server running?</div>';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Listen Mode - NEWSMATE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #f43f5e; /* Rose for a "recording/playback" feel */
+            --bg: #0f172a;
+            --surface: rgba(255, 255, 255, 0.05);
+            --text: #f8fafc;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gradient-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 50%, rgba(244, 63, 94, 0.1) 0%, transparent 70%);
+            z-index: -1;
+        }
+
+        nav {
+            padding: 1.5rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.25rem;
+            font-weight: 800;
+            text-decoration: none;
+            color: var(--primary);
+        }
+
+        .container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .visualizer {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: rgba(244, 63, 94, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .visualizer::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--primary);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        .play-btn {
+            width: 100px;
+            height: 100px;
+            background: var(--primary);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(244, 63, 94, 0.4);
+            transition: all 0.3s ease;
+            z-index: 2;
+        }
+
+        .play-btn:hover { transform: scale(1.1); }
+
+        .status {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .sub-status {
+            color: #94a3b8;
+            margin-bottom: 2rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .select-category {
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .playback-info {
+            max-width: 500px;
+            background: var(--surface);
+            padding: 1.5rem;
+            border-radius: 20px;
+            margin-top: 2rem;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .playback-info.active { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="gradient-bg"></div>
+    <nav>
+        <a href="index.html" class="logo">NEWSMATE</a>
+        <a href="news.html" style="color: #94a3b8; text-decoration: none;">Feed</a>
+    </nav>
+
+    <div class="container">
+        <div class="visualizer" id="visualizer">
+            <button class="play-btn" id="playBtn" onclick="togglePlayback()">
+                <svg id="playIcon" style="width: 48px; height: 48px" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.14v13.72l11-6.86L8 5.14z"/></svg>
+                <svg id="pauseIcon" style="width: 48px; height: 48px; display: none;" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+        </div>
+
+        <div class="status" id="statusText">Ready to Listen</div>
+        <div class="sub-status" id="subStatus">Select a category and hit play.</div>
+
+        <div class="controls">
+            <select class="select-category" id="categorySelect">
+                <option value="general">General News</option>
+                <option value="business">Business</option>
+                <option value="technology">Technology</option>
+                <option value="science">Science</option>
+                <option value="health">Health</option>
+            </select>
+        </div>
+
+        <div class="playback-info" id="playbackInfo">
+            <div style="font-size: 0.8rem; color: var(--primary); margin-bottom: 0.5rem;" id="currentSource">SOURCE</div>
+            <div style="font-weight: 600;" id="currentTitle">Article Title Goes Here</div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+        let isPlaying = false;
+        let currentAudio = null;
+        let digestQueue = [];
+        let currentIndex = 0;
+
+        async function togglePlayback() {
+            if (isPlaying) {
+                stopPlayback();
+            } else {
+                startPlayback();
+            }
+        }
+
+        async function startPlayback() {
+            const cat = document.getElementById('categorySelect').value;
+            setStatus("Fetching Digest...", "Getting the top stories for you.");
+            
+            try {
+                const res = await fetch(`${API_URL}/digest?category=${cat}`);
+                const data = await res.json();
+                digestQueue = data.articles;
+                currentIndex = 0;
+                
+                if (digestQueue.length > 0) {
+                    playNext();
+                    isPlaying = true;
+                    updateUI();
+                } else {
+                    setStatus("Empty Feed", "No stories found in this category.");
+                }
+            } catch (err) {
+                setStatus("Connection Error", "Could not reach the news server.");
+            }
+        }
+
+        async function playNext() {
+            if (currentIndex >= digestQueue.length) {
+                stopPlayback();
+                setStatus("Digest Complete", "You're all caught up.");
+                return;
+            }
+
+            const article = digestQueue[currentIndex];
+            setStatus("Summarizing...", article.title);
+            showPlaybackInfo(article);
+
+            try {
+                const res = await fetch(`${API_URL}/generate-audio`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(article.summary)
+                });
+                const data = await res.json();
+                
+                currentAudio = new Audio(`${API_URL}${data.audio_url}`);
+                currentAudio.onended = () => {
+                    currentIndex++;
+                    playNext();
+                };
+                currentAudio.play();
+                setStatus("Playing", `Article ${currentIndex + 1} of ${digestQueue.length}`);
+            } catch (err) {
+                console.error("Playback failed", err);
+                currentIndex++;
+                playNext();
+            }
+        }
+
+        function stopPlayback() {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+            }
+            isPlaying = false;
+            currentIndex = 0;
+            updateUI();
+            setStatus("Paused", "Hit play to restart the digest.");
+            document.getElementById('playbackInfo').classList.remove('active');
+        }
+
+        function setStatus(main, sub) {
+            document.getElementById('statusText').textContent = main;
+            document.getElementById('subStatus').textContent = sub;
+        }
+
+        function showPlaybackInfo(article) {
+            const info = document.getElementById('playbackInfo');
+            document.getElementById('currentTitle').textContent = article.title;
+            document.getElementById('currentSource').textContent = "AI SUMMARY";
+            info.classList.add('active');
+        }
+
+        function updateUI() {
+            document.getElementById('playIcon').style.display = isPlaying ? 'none' : 'block';
+            document.getElementById('pauseIcon').style.display = isPlaying ? 'block' : 'none';
+            document.getElementById('visualizer').classList.toggle('active', isPlaying);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+fastapi
+mangum
+requests
+transformers
+pyttsx3
+python-dotenv

@@ -1,0 +1,37 @@
+{
+  "acknowledged-issue-numbers": [
+    34892
+  ],
+  "vpc-provider:account=533284743658:filter.isDefault=true:region=ap-south-1:returnAsymmetricSubnets=true": {
+    "vpcId": "vpc-08178be9b86585dfd",
+    "vpcCidrBlock": "172.31.0.0/16",
+    "ownerAccountId": "533284743658",
+    "availabilityZones": [],
+    "subnetGroups": [
+      {
+        "name": "Public",
+        "type": "Public",
+        "subnets": [
+          {
+            "subnetId": "subnet-0fe226655814f644d",
+            "cidr": "172.31.32.0/20",
+            "availabilityZone": "ap-south-1a",
+            "routeTableId": "rtb-0fd343ad7e20f83fb"
+          },
+          {
+            "subnetId": "subnet-091613b2691f3fc42",
+            "cidr": "172.31.0.0/20",
+            "availabilityZone": "ap-south-1b",
+            "routeTableId": "rtb-0fd343ad7e20f83fb"
+          },
+          {
+            "subnetId": "subnet-03ae85ce268bd159d",
+            "cidr": "172.31.16.0/20",
+            "availabilityZone": "ap-south-1c",
+            "routeTableId": "rtb-0fd343ad7e20f83fb"
+          }
+        ]
+      }
+    ]
+  }
+}
